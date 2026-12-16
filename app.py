@@ -34,7 +34,7 @@ if "pending_question" not in st.session_state:
     st.session_state.pending_question = None
 
 
-def render_answer(result):
+def render_answer(result, index):
     if not result.get("ok"):
         message = result.get("error") or "I couldn't complete that query. Please try rephrasing it."
         lowered = message.lower()
@@ -42,17 +42,17 @@ def render_answer(result):
             message = "This query was blocked because only read-only SELECT queries are allowed."
         st.error(message)
         if result.get("sql"):
-            with st.expander("SQL used"):
+            with st.expander("SQL used", key=f"sql_{index}"):
                 st.code(result["sql"], language="sql")
         st.caption(f"{result.get('row_count', 0)} rows · {result.get('elapsed_ms', 0)} ms")
         return
 
     st.write(result.get("explanation") or "Query completed.")
     frame = pd.DataFrame(result.get("rows", []), columns=result.get("columns", []))
-    st.dataframe(frame, use_container_width=True, hide_index=True)
+    st.dataframe(frame, use_container_width=True, hide_index=True, key=f"table_{index}")
     if result.get("figure") is not None:
-        st.plotly_chart(result["figure"], use_container_width=True)
-    with st.expander("SQL used"):
+        st.plotly_chart(result["figure"], use_container_width=True, key=f"chart_{index}")
+    with st.expander("SQL used", key=f"sql_{index}"):
         st.code(result.get("sql", ""), language="sql")
     st.caption(f"{result.get('row_count', len(frame))} rows · {result.get('elapsed_ms', 0)} ms")
     if result.get("truncated"):
@@ -81,11 +81,11 @@ with st.sidebar:
 ask_tab, audit_tab = st.tabs(["Ask", "Audit log"])
 
 with ask_tab:
-    for turn in st.session_state.results:
+    for index, turn in enumerate(st.session_state.results):
         with st.chat_message("user"):
             st.write(turn["question"])
         with st.chat_message("assistant"):
-            render_answer(turn["result"])
+            render_answer(turn["result"], index)
 
     typed_question = st.chat_input("Ask a question about your data")
     if typed_question is not None:
@@ -93,13 +93,14 @@ with ask_tab:
     question = st.session_state.pending_question
     if question:
         st.session_state.pending_question = None
+        answer_index = len(st.session_state.results)
         with st.chat_message("user"):
             st.write(question)
         with st.chat_message("assistant"):
             with st.spinner("Thinking..."):
                 result = ask(question, st.session_state.conversation)
             st.session_state.results.append({"question": question, "result": result})
-            render_answer(result)
+            render_answer(result, answer_index)
 
 with audit_tab:
     if st.button("Refresh", key="refresh_audit"):
