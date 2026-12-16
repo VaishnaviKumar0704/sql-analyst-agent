@@ -4,7 +4,7 @@ SQL Analyst Agent lets you ask business questions about the Chinook sample datab
 
 ## Live demo and video
 
-Live demo: TODO_LINK  
+Live demo: https://sql-analyst-agent-project.streamlit.app/  
 Demo video: TODO_LINK
 
 ## Features
@@ -138,6 +138,10 @@ The current missed question asks for invoice line units sold by every artist. Th
 - The app has no authentication.
 - The keyword guard is not a substitute for a read-only database account in production.
 - The LLM can produce a syntactically valid but incorrect query, so users should sanity-check results.
+- The public demo uses one shared free-tier Gemini key, so heavy use can hit rate limits.
+- The Audit log tab is shared by everyone who opens the demo, so it shows other visitors' questions.
+- The hosted demo does not keep audit.db or saved.db permanently, so the log and saved questions can reset after a restart; the three starter questions are re-seeded.
+- Free hosted apps can go to sleep when unused and take a moment to wake up.
 
 ## Pricing idea
 
