@@ -57,7 +57,7 @@ Python 3.10 or newer is required by the Python syntax used in the project. The d
 Clone the repository and enter its directory:
 
 ```shell
-git clone <repository-url>
+git clone https://github.com/VaishnaviKumar0704/sql-analyst-agent
 cd sql-analyst-agent
 ```
 
