@@ -5,7 +5,7 @@ SQL Analyst Agent lets you ask business questions about the Chinook sample datab
 ## Live demo and video
 
 Live demo: https://sql-analyst-agent-project.streamlit.app/  
-Demo video: TODO_LINK
+Demo video: https://www.loom.com/share/e62f437e661c4dec96733e05a7ae034f
 
 ## Features
 
