@@ -1,11 +1,17 @@
 """SQLite-backed audit log for SQL questions and their outcomes."""
 
 import sqlite3
+import os
 from datetime import datetime, timezone
+
+
+def _ensure_parent(path):
+    os.makedirs(os.path.dirname(os.fspath(path)) or ".", exist_ok=True)
 
 
 def init_audit(path="data/audit.db"):
     """Create the audit table if it does not exist."""
+    _ensure_parent(path)
     with sqlite3.connect(path) as connection:
         connection.execute(
             """CREATE TABLE IF NOT EXISTS audit_log (
@@ -28,6 +34,7 @@ def log_query(question, sql, status, reason="", row_count=0, truncated=False,
     try:
         init_audit(path)
         timestamp = datetime.now(timezone.utc).isoformat()
+        _ensure_parent(path)
         with sqlite3.connect(path) as connection:
             connection.execute(
                 """INSERT INTO audit_log
@@ -43,6 +50,7 @@ def log_query(question, sql, status, reason="", row_count=0, truncated=False,
 
 def get_recent(limit=50, path="data/audit.db"):
     """Return the newest audit events first."""
+    _ensure_parent(path)
     with sqlite3.connect(path) as connection:
         connection.row_factory = sqlite3.Row
         rows = connection.execute(
@@ -53,6 +61,7 @@ def get_recent(limit=50, path="data/audit.db"):
 
 def get_stats(path="data/audit.db"):
     """Return counts for all supported statuses, including zero counts."""
+    _ensure_parent(path)
     stats = {"total": 0, "allowed": 0, "blocked": 0, "errors": 0,
              "cannot_answer": 0}
     with sqlite3.connect(path) as connection:
