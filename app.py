@@ -1,11 +1,16 @@
 """Streamlit interface for the read-only SQL analyst agent."""
 
+import os
+
 import pandas as pd
 import streamlit as st
 
 from core.agent import ask
 from core.audit import get_recent, get_stats, init_audit
 from core.conversation import Conversation
+from core.digest import run_digest
+from core.export import result_to_csv
+from core.saved import delete_saved, init_saved, list_saved, save_question
 
 
 st.set_page_config(page_title="Data Analyst Agent", layout="wide")
@@ -17,6 +22,21 @@ def _initialize_audit():
 
 
 _initialize_audit()
+
+
+@st.cache_resource
+def _initialize_saved():
+    init_saved()
+    if not list_saved():
+        for starter in (
+            "Which 5 artists have the most albums?",
+            "What is the total invoice revenue for each year?",
+            "Which 5 countries have the most customers?",
+        ):
+            save_question(starter)
+
+
+_initialize_saved()
 
 EXAMPLES = [
     "Which 5 artists have the most albums?",
@@ -55,6 +75,17 @@ def render_answer(result, index):
     with st.expander("SQL used", key=f"sql_{index}"):
         st.code(result.get("sql", ""), language="sql")
     st.caption(f"{result.get('row_count', len(frame))} rows · {result.get('elapsed_ms', 0)} ms")
+    if result.get("rows"):
+        st.download_button(
+            "Download CSV",
+            data=result_to_csv(result.get("columns", []), result.get("rows", [])),
+            file_name=f"results_{index}.csv",
+            mime="text/csv",
+            key=f"csv_{index}",
+        )
+    if st.button("Save question", key=f"save_{index}"):
+        save_question(result.get("question", ""))
+        st.success("Question saved.")
     if result.get("truncated"):
         st.warning("Only the first 500 rows are shown.")
 
@@ -78,7 +109,7 @@ with st.sidebar:
         st.session_state.pending_question = None
         st.rerun()
 
-ask_tab, audit_tab = st.tabs(["Ask", "Audit log"])
+ask_tab, audit_tab, saved_tab = st.tabs(["Ask", "Audit log", "Saved & digest"])
 
 with ask_tab:
     for index, turn in enumerate(st.session_state.results):
@@ -127,3 +158,34 @@ with audit_tab:
         st.dataframe(audit_frame.style.apply(highlight_blocked, axis=1), use_container_width=True, hide_index=True)
     else:
         st.dataframe(audit_frame, use_container_width=True, hide_index=True)
+
+with saved_tab:
+    saved_questions = list_saved()
+    for saved in saved_questions:
+        saved_id = saved["id"]
+        question_column, run_column, delete_column = st.columns([6, 1, 1])
+        question_column.write(saved["question"])
+        if run_column.button("Run", key=f"saved_run_{saved_id}"):
+            st.session_state.pending_question = saved["question"]
+            st.rerun()
+        if delete_column.button("Delete", key=f"saved_delete_{saved_id}"):
+            delete_saved(saved_id)
+            st.rerun()
+
+    st.caption("Scheduled daily at 09:00 (simulated)")
+    if st.button("Run digest now", key="run_digest"):
+        with st.spinner("Running saved questions..."):
+            st.session_state.digest_path = run_digest()
+    if st.session_state.get("digest_path"):
+        digest_path = st.session_state.digest_path
+        st.write(f"Digest: {digest_path}")
+        with open(digest_path, encoding="utf-8") as digest_file:
+            digest_text = digest_file.read()
+        st.markdown(digest_text)
+        st.download_button(
+            "Download digest",
+            data=digest_text.encode("utf-8"),
+            file_name=os.path.basename(digest_path),
+            mime="text/markdown",
+            key="download_digest",
+        )
