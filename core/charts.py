@@ -76,6 +76,10 @@ def build_figure(columns, rows, question=""):
         figure = px.bar(frame, x=columns[0], y=numeric_columns, title=title, barmode="group")
 
     figure.update_layout(template="plotly_white", margin={"l": 50, "r": 25, "t": 70, "b": 50})
-    figure.update_xaxes(title_text=str(columns[0]), automargin=True)
-    figure.update_yaxes(title_text="Value", automargin=True)
+    if chart_type != "pie":
+        figure.update_xaxes(title_text=str(columns[0]), automargin=True)
+        y_title = str(numeric_columns[0]) if len(numeric_columns) == 1 else ", ".join(map(str, numeric_columns))
+        figure.update_yaxes(title_text=y_title, automargin=True)
+        if len(numeric_columns) == 1:
+            figure.update_layout(showlegend=False)
     return figure
